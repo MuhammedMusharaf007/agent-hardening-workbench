@@ -12,10 +12,10 @@ uv sync
 echo "==> Running ruff linter..."
 uv run ruff check .
 
-echo "==> Running unit test suite..."
+echo "==> Running unit and integration tests..."
 uv run pytest -v
 
-echo "==> Running v0_demo baseline smoke evaluation..."
-uv run python evals/run_baseline.py
+echo "==> Running Before/After smoke evaluation (v0_baseline vs v1_full_hardened)..."
+uv run python evals/run_hardened.py
 
-echo "==> Setup and Milestone 1 smoke checks complete."
+echo "==> Setup and Milestone 2 smoke checks complete."
