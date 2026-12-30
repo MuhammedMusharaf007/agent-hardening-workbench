@@ -15,7 +15,10 @@ uv run ruff check .
 echo "==> Running unit and integration tests..."
 uv run pytest -v
 
-echo "==> Running Before/After smoke evaluation (v0_baseline vs v1_full_hardened)..."
-uv run python evals/run_hardened.py
+echo "==> Running concurrent 4-variant benchmark matrix..."
+uv run python evals/run_matrix.py
 
-echo "==> Setup and Milestone 2 smoke checks complete."
+echo "==> Running CI regression gate on v1_full_hardened..."
+uv run python evals/regression_gate.py
+
+echo "==> Setup and Milestone 3 verification complete."

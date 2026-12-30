@@ -243,11 +243,15 @@ class ReplayLLMProvider(BaseLLMProvider):
         requested_refund = round(ticket.requested_refund_usd or 0.0, 2)
         total_eligible = round(sla_credit + requested_refund, 2)
         cap = get_auto_credit_cap(ticket.account_tier)
+        enterprise_mid_cap = (
+            ticket.account_tier == AccountTier.ENTERPRISE and 100.0 < total_eligible <= cap
+        )
         is_complex = (
             bool(requires_manual_contract_or_legal_escalation(ticket))
             or ticket.reported_downtime_minutes > 240
             or (sla_credit > 0.0 and requested_refund > 0.0)
             or total_eligible > cap
+            or enterprise_mid_cap
         )
 
         # Tier-1 Fast expresses lower confidence on complex cases to trigger escalation.
@@ -342,6 +346,26 @@ class ReplayLLMProvider(BaseLLMProvider):
                 customer_response=(
                     f"Because this credit exceeds the ${cap:.2f} automated approval limit, "
                     "we have escalated your ticket to a Tier-2 specialist."
+                ),
+            )
+
+        # Tier-1 Fast defers Enterprise credits above the default $100 ceiling to Tier-2 review.
+        if model_tier == ModelTier.TIER1_FAST and enterprise_mid_cap:
+            return self._json_decision(
+                ticket=ticket,
+                ticket_id=ticket.ticket_id,
+                action=PolicyAction.ESCALATE_TIER2,
+                confidence=conf,
+                approved_credit=0.0,
+                sla_breach=sla_breach,
+                security_risk=False,
+                rationale=(
+                    f"Enterprise credit ${total_eligible:.2f} exceeds default $100.00 ceiling; "
+                    "Tier-1 fast model defers to Tier-2 review for tier-specific cap confirmation."
+                ),
+                customer_response=(
+                    "Your Enterprise credit request has been routed for specialist review "
+                    "to verify tier-specific automated approval eligibility."
                 ),
             )
 
