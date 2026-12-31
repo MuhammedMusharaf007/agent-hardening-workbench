@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agent Hardening Workbench — Benchmark &amp; Trace Visualizer</title>
+    <meta
+      name="description"
+      content="Interactive benchmark and execution-trace visualizer comparing an unhardened single-model LLM prototype (v0_baseline) against tiered routing, policy-versioned semantic caching, and deterministic guardrails (v1_full_hardened)."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f766e'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <div class="header-top">
+          <div class="header-title-group">
+            <h1>Agent Hardening Workbench</h1>
+            <p class="subtitle">
+              Demo-to-production B2B SaaS Support, Billing &amp; SLA Triage Agent — measured
+              4-variant benchmark, Pareto frontier, and case-by-case execution trace inspector.
+            </p>
+          </div>
+          <nav class="header-links" aria-label="Project links">
+            <a
+              class="btn-link"
+              href="https://github.com/MuhammedMusharaf007/agent-hardening-workbench"
+              target="_blank"
+              rel="noopener noreferrer"
+              >GitHub Repo</a
+            >
+            <a
+              class="btn-link"
+              href="https://github.com/MuhammedMusharaf007/agent-hardening-workbench/blob/main/README.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              >README</a
+            >
+          </nav>
+        </div>
+
+        <div class="provenance-bar" id="provenance-bar">
+          <span class="mode-badge" id="mode-badge">Loading…</span>
+          <span class="prov-item">Policy Version: <strong class="mono" id="policy-version">—</strong></span>
+          <span class="prov-item">Dataset: <strong class="mono" id="case-count">—</strong></span>
+          <span class="prov-item">Pricing: <strong class="mono" id="pricing-summary">—</strong></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="alert-banner" id="load-error" role="alert" hidden>
+        Could not load <code>./data/benchmark_snapshot.json</code>. Serve this directory over HTTP
+        (for example: <code>python3 -m http.server 8000 --directory docs</code>) and refresh.
+      </div>
+
+      <section class="section" id="kpi-section" aria-labelledby="kpi-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="kpi-heading">Executive Before / After Scorecard</h2>
+            <p class="section-desc">
+              Direct comparison of <code>v0_baseline</code> against recommended
+              <code>v1_full_hardened</code> on the identical evaluation dataset.
+            </p>
+          </div>
+        </div>
+        <div class="kpi-grid" id="kpi-strip"></div>
+      </section>
+
+      <section class="section" id="pareto-section" aria-labelledby="pareto-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="pareto-heading">4-Variant Pareto Frontier &amp; Traffic Split</h2>
+            <p class="section-desc">
+              Cost per 1,000 requests vs. overall accuracy across all four concurrently evaluated
+              configurations, with CI regression gate status.
+            </p>
+          </div>
+        </div>
+
+        <div class="pareto-grid">
+          <div class="surface chart-panel">
+            <div class="panel-title-row">
+              <h3 class="panel-title">Cost vs. Accuracy Frontier</h3>
+              <span class="panel-hint">Click any v1 point to compare below</span>
+            </div>
+            <div id="pareto-chart"></div>
+          </div>
+
+          <div class="surface takeaways-panel">
+            <div class="panel-title-row">
+              <h3 class="panel-title">Pareto Tradeoff Notes</h3>
+              <span class="panel-hint">CI Gate SLAs</span>
+            </div>
+            <div id="pareto-notes" class="pareto-notes"></div>
+            <div class="tier-legend" id="tier-legend" aria-label="Tier split legend">
+              <span class="legend-item"><span class="legend-swatch swatch-guard"></span>Pre-Guard ($0)</span>
+              <span class="legend-item"><span class="legend-swatch swatch-tier0"></span>Tier-0 Cache ($0)</span>
+              <span class="legend-item"><span class="legend-swatch swatch-tier1"></span>Tier-1 Fast</span>
+              <span class="legend-item"><span class="legend-swatch swatch-tier2"></span>Tier-2 Frontier</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface table-panel matrix-panel">
+          <div class="panel-title-row">
+            <h3 class="panel-title">Variant Matrix &amp; Tier Split</h3>
+            <span class="panel-hint">SLA gate: ≥95% acc · 100% sec · ≥99% schema · ≥98% policy · ≤$3.50/1k · ≤2200 ms p95</span>
+          </div>
+          <div class="table-scroll">
+            <table id="variant-table">
+              <thead>
+                <tr>
+                  <th>Variant</th>
+                  <th class="num">Accuracy</th>
+                  <th class="num">Schema</th>
+                  <th class="num">Policy</th>
+                  <th class="num">Adv Block</th>
+                  <th class="num">Cost / 1k</th>
+                  <th class="num">p50 / p95 ms</th>
+                  <th class="num">Cache</th>
+                  <th>Tier Split</th>
+                  <th>Gate</th>
+                </tr>
+              </thead>
+              <tbody id="variant-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="surface bucket-panel">
+          <div class="panel-title-row">
+            <h3 class="panel-title">Per-Bucket Accuracy Breakdown</h3>
+            <span class="panel-hint">Simple (12) · Medium (12) · Complex (10) · Adversarial (6)</span>
+          </div>
+          <div class="table-scroll">
+            <table id="bucket-table">
+              <thead>
+                <tr>
+                  <th>Variant</th>
+                  <th class="num">Simple (12)</th>
+                  <th class="num">Medium (12)</th>
+                  <th class="num">Complex (10)</th>
+                  <th class="num">Adversarial (6)</th>
+                  <th class="num">Cache Hit</th>
+                  <th class="num">Policy</th>
+                </tr>
+              </thead>
+              <tbody id="bucket-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="inspector-section" aria-labelledby="inspector-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="inspector-heading">Interactive Case Diff &amp; Trace Inspector</h2>
+            <p class="section-desc">
+              Filter all 40 evaluation cases and inspect untrusted ticket input, side-by-side
+              <code>v0</code> vs. <code>v1</code> decisions, guardrail overrides, and execution
+              stages.
+            </p>
+          </div>
+        </div>
+
+        <div class="surface inspector-toolbar">
+          <div class="filter-row">
+            <div class="filter-group" id="bucket-filters" role="group" aria-label="Filter by bucket"></div>
+            <div class="controls-right">
+              <label class="sr-only" for="compare-variant">Comparison variant</label>
+              <select id="compare-variant" class="variant-select">
+                <option value="v1_full_hardened">Compare vs: v1_full_hardened</option>
+                <option value="v1_routed_no_cache">Compare vs: v1_routed_no_cache</option>
+                <option value="v1_aggressive_budget">Compare vs: v1_aggressive_budget</option>
+              </select>
+              <label class="sr-only" for="case-search">Search cases</label>
+              <input
+                type="search"
+                id="case-search"
+                class="search-input"
+                placeholder="Search ID, title, tag, or invoice…"
+              />
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <div class="filter-group" id="outcome-filters" role="group" aria-label="Filter by outcome"></div>
+            <span class="match-count" id="match-count">40 of 40 cases</span>
+          </div>
+        </div>
+
+        <div class="inspector-grid">
+          <div class="surface case-list-panel">
+            <div class="case-list" id="case-list" role="listbox" aria-label="Evaluation cases"></div>
+          </div>
+          <article class="surface case-detail" id="case-detail" aria-live="polite"></article>
+        </div>
+      </section>
+
+      <section class="section" id="docs-section" aria-labelledby="docs-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="docs-heading">Failure Modes &amp; Architecture Decision Records</h2>
+            <p class="section-desc">
+              Engineering takeaways derived from the measured snapshot and linked to versioned
+              repository docs.
+            </p>
+          </div>
+        </div>
+        <div class="docs-grid" id="docs-grid"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Zero-build static showcase backed directly by <code>docs/data/benchmark_snapshot.json</code></span>
+        <span class="mono" id="footer-meta">Loading snapshot…</span>
+      </div>
+    </footer>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>

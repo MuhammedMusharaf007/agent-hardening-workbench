@@ -77,7 +77,7 @@ Deep dives:
 - [docs/FAILURE-MODES.md](docs/FAILURE-MODES.md) — Root causes, case IDs, and regression test mapping
 - [docs/ADR-001-tiered-routing.md](docs/ADR-001-tiered-routing.md) — Confidence-gated tiered routing rationale & Pareto tradeoffs
 - [docs/ADR-002-semantic-cache-safety.md](docs/ADR-002-semantic-cache-safety.md) — Cache partitioning, TTL, field re-binding & threshold calibration
-- [docs/index.html](docs/index.html) — Interactive Benchmark & Trace Visualizer *(coming in Milestone 4)*
+- [Interactive Benchmark & Trace Visualizer](https://muhammedmusharaf007.github.io/agent-hardening-workbench/) ([docs/index.html](docs/index.html)) — Zero-build static dashboard powered by `docs/data/benchmark_snapshot.json` (preview locally with `python3 -m http.server 8000 --directory docs`)
 
 ---
 
